@@ -4,12 +4,12 @@ export async function GET() {
   return NextResponse.json(
     {
       success: true,
-      versionCode: 13,
-      versionName: "1.0.12",
+      versionCode: 14,
+      versionName: "1.0.13",
       minVersionCode: 1,
-      apkUrl: "https://futureschoolsystem.pk/releases/FutureSchoolSystem.apk",
+      apkUrl: "https://futureschoolsystem.pk/releases/FutureSchoolSystem-v1.0.13.apk",
       releaseNotes:
-        "Added Student Awards & Achievements in Academics and Student Profile, plus real-time heads-up pop-up alerts for Fee Receipts, Attendance, Birthdays & Custom Messages.",
+        "Added Achievements quick-action tile on Dashboard, Awards & Achievements in Academics and Student Profile, and fixed update download caching.",
       forceUpdate: false,
     }, 
     {

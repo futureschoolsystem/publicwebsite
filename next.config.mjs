@@ -18,8 +18,34 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/releases/FutureSchoolSystem.apk',
+        destination: '/releases/FutureSchoolSystem-v1.0.13.apk',
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
+      {
+        source: '/releases/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-store, no-cache, must-revalidate, max-age=0',
+          },
+          {
+            key: 'CDN-Cache-Control',
+            value: 'no-store',
+          },
+          {
+            key: 'Cloudflare-CDN-Cache-Control',
+            value: 'no-store',
+          },
+        ],
+      },
       {
         source: '/api/:path*',
         headers: [
