@@ -4,14 +4,14 @@ export async function GET() {
   return NextResponse.json(
     {
       success: true,
-      versionCode: 14,
-      versionName: "1.0.13",
+      versionCode: 15,
+      versionName: "1.0.14",
       minVersionCode: 1,
-      apkUrl: "https://github.com/futureschoolsystem/publicwebsite/releases/download/v1.0.13/FutureSchoolSystem-v1.0.13.apk",
+      apkUrl: "https://futureschoolsystem.pk/releases/FutureSchoolSystem-v1.0.14.apk",
       releaseNotes:
-        "Added Achievements quick-action tile on Dashboard, Awards & Achievements in Academics and Student Profile, and fixed update download caching.",
+        "Added structured Daily Diary & Class Syllabus, Teacher & Admin login with approval workflow, and fixed Achievements badge clearing.",
       forceUpdate: false,
-    }, 
+    },
     {
       headers: {
         "Access-Control-Allow-Origin": "*",
