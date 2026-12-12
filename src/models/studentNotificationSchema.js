@@ -39,8 +39,8 @@ const studentNotificationSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: ["birthday", "notice", "fee", "attendance", "custom"],
       default: "birthday",
+      trim: true,
       index: true,
     },
     title: {
