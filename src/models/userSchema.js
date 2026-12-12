@@ -19,6 +19,15 @@ const userSchema = new mongoose.Schema({
     type: [String],
     default: [],
   },
+  assignedClasses: {
+    type: [String],
+    default: [],
+  },
+  assignedCampus: {
+    type: String,
+    default: "All",
+    trim: true,
+  },
 });
 const User = mongoose.models.User || mongoose.model("User", userSchema);
 export default User;

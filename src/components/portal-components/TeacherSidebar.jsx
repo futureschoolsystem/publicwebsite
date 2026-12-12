@@ -6,7 +6,7 @@ import SignoutButton from "./SignoutButton"
 import Image from "next/image"
 
 const tabs = [
-  { key: "AddDailyDairy", label: "Add Daily Dairy", icon: <FaBook /> },
+  { key: "AddDailyDairy", label: "Notices & Uploads", icon: <FaBook /> },
 ]
 
 const TeacherSidebar = ({ setTab }) => {

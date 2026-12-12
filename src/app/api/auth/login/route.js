@@ -4,6 +4,7 @@ import Student from "@/models/studentSchema";
 import User from "@/models/userSchema";
 import { NextResponse } from "next/server";
 import DailyLoginCount from "@/models/dailyLoginCountsSchema";
+import { signStaffToken } from "@/lib/staffAuth";
 
 export async function OPTIONS() {
   return new NextResponse(null, {
@@ -84,10 +85,11 @@ export async function POST(request) {
         );
       }
     }
-    if (body.role === "admin" || body.role === "teacher") {
+    const requestedRole = String(body.role || "").trim().toLowerCase();
+    if (requestedRole === "admin" || requestedRole === "teacher") {
       const user = await User.findOne({
         userName: body.userName,
-        role: body.role,
+        role: { $regex: `^${requestedRole}$`, $options: "i" },
       });
       if (!user) {
         return NextResponse.json(
@@ -102,21 +104,28 @@ export async function POST(request) {
           { status: 400 },
         );
       }
-      const url = user.role;
-      if (user.role !== body.role) {
-        return NextResponse.json(
-          { status: 400, errors: "Please enter Correct role" },
-          { status: 400 },
-        );
-      }
-      if (user.role === "teacher") {
-        return NextResponse.json(
-          { status: 200, url, message: "Teacher Logged in Successfully" },
-          { status: 200 },
-        );
-      }
+      const normalizedRole = String(user.role || requestedRole).toLowerCase();
+      const userPayload = {
+        id: String(user._id),
+        userName: user.userName,
+        role: normalizedRole,
+        assignedClasses: Array.isArray(user.assignedClasses) ? user.assignedClasses : [],
+        assignedCampus: user.assignedCampus || "All",
+        allowedPages: Array.isArray(user.allowedPages) ? user.allowedPages : [],
+      };
+      const token = signStaffToken(userPayload);
+
       return NextResponse.json(
-        { status: 200, url, message: "Admin Logged in Successfully" },
+        {
+          status: 200,
+          url: normalizedRole,
+          message:
+            normalizedRole === "teacher"
+              ? "Teacher Logged in Successfully"
+              : "Admin Logged in Successfully",
+          token,
+          user: userPayload,
+        },
         { status: 200 },
       );
     }

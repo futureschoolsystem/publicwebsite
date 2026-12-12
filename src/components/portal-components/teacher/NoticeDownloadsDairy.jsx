@@ -179,12 +179,10 @@ export default function UploadNotice() {
           className="border p-2 w-full rounded"
         >
           <option value="Notices">Notices</option>
-          <option value="DailyDairy">Daily Dairy</option>
           <option value="Downloads">Downloads</option>
           <option value="Lectures">Online Lectures</option>
           <option value="DateSheet">Date Sheet</option>
           <option value="TimeTable">Time Table</option>
-          <option value="Syllabus">Syllabus</option>
         </select>
 
         {/* Heading */}
@@ -366,20 +364,18 @@ export default function UploadNotice() {
           className="border p-2 flex-1 rounded"
         >
           <option value="">All</option>
-          <option value="DailyDairy">Daily Dairy</option>
-          <option value="Notice">Notice</option>
+          <option value="Notices">Notices</option>
           <option value="Downloads">Downloads</option>
           <option value="Lectures">Online Lectures</option>
           <option value="DateSheet">Date Sheet</option>
           <option value="TimeTable">Time Table</option>
-          <option value="Syllabus">Syllabus</option>
         </select>
       </div>
 
       {/* ---------- TABLE ---------- */}
       <div className="bg-white shadow-lg rounded-2xl p-6 overflow-x-auto">
         <h2 className="text-lg font-bold mb-4">
-          📖 Saved Notices,Downloads & Dairy Links
+          Saved Notices, Downloads &amp; Links
         </h2>
         <table className="table-auto w-full border">
           <thead>

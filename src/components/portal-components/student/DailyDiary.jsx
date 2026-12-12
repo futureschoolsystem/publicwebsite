@@ -7,22 +7,6 @@ export default function DailyDiary() {
   const [loading, setLoading] = useState(true);
   const { data: session, status } = useSession();
 
-  // Helper to download any file
-  async function downloadFile(url, filename) {
-    try {
-      const res = await fetch(url);
-      const blob = await res.blob();
-      const link = document.createElement("a");
-      link.href = window.URL.createObjectURL(blob);
-      link.download = filename || url.split("/").pop();
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } catch (err) {
-      console.error("Download failed", err);
-    }
-  }
-
   useEffect(() => {
     async function fetchDiaries() {
       if (status !== "authenticated") return;
@@ -31,7 +15,9 @@ export default function DailyDiary() {
           `/api/student/daily-diary/${session.user.registrationNo}`
         );
         const data = await res.json();
-        if (data.success) setDiaries(data.diaries);
+        if (data.success && Array.isArray(data.diaries)) {
+          setDiaries(data.diaries);
+        }
       } catch (error) {
         console.error("Error fetching diaries:", error);
       } finally {
@@ -44,82 +30,53 @@ export default function DailyDiary() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto p-4 text-gray-500">
-        ⏳ Loading diary entries...
+        Loading diary entries...
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-4">
-      <h2 className="text-2xl font-bold mb-4">📘 Daily Diary</h2>
+    <div className="max-w-4xl mx-auto p-4 space-y-6">
+      <h2 className="text-2xl font-bold text-slate-900">Daily Diary</h2>
       {diaries.length === 0 ? (
-        <p className="text-gray-500">No diary entries found.</p>
+        <p className="text-gray-500">No published diary entries found.</p>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {diaries.map((diary) => (
             <div
               key={diary._id}
-              className="p-4 border rounded-lg shadow bg-white"
+              className="border-2 border-[#1b365d] bg-white shadow-sm overflow-hidden"
             >
-              <div className="flex justify-between text-sm text-gray-600">
-                <span>{new Date(diary.date).toLocaleDateString()}</span>
+              <div className="text-center font-bold text-base py-2 border-b border-[#1b365d] text-[#1b365d]">
+                FUTURE SCHOOL SYSTEM &mdash; DAILY DIARY
               </div>
-
-              <h3 className="text-lg font-semibold mt-2">{diary.heading}</h3>
-
-              {/* Attachments */}
-              {diary.link && (
-                <div className="mt-2 space-y-2">
-                  {(() => {
-                    const url = diary.link;
-                    const isImage = url.match(/\.(jpeg|jpg|png|gif|webp)$/i);
-                    const isPDF = url.match(/\.pdf$/i);
-
-                    if (isImage) {
-                      return (
-                        <div className="relative">
-                          <img
-                            src={url}
-                            alt="Attachment"
-                            className="max-h-60 rounded shadow cursor-pointer hover:opacity-80"
-                          />
-                          <button
-                            onClick={() => downloadFile(url)}
-                            className="m-2 ml-3 bg-white p-2 rounded shadow text-xs text-gray-800 hover:bg-gray-100"
-                          >
-                            ⬇️ Download
-                          </button>
-                        </div>
-                      );
-                    } else if (isPDF) {
-                      return (
-                        <div className="relative">
-                          <iframe
-                            src={url}
-                            className="w-full h-60 rounded"
-                            title="PDF Preview"
-                          ></iframe>
-                          <button
-                            onClick={() => downloadFile(url)}
-                           className="m-2 ml-3 bg-white p-2 rounded shadow text-xs text-gray-800 hover:bg-gray-100"
-                          >
-                            ⬇️ Download
-                          </button>
-                        </div>
-                      );
-                    } else {
-                      return (
-                        <button
-                          onClick={() => downloadFile(url)}
-                          className="block text-blue-600 hover:underline text-sm"
-                        >
-                          📎 Download Attachment
-                        </button>
-                      );
-                    }
-                  })()}
-                </div>
-              )}
+              <div className="flex justify-between items-center px-3 py-1.5 text-sm font-bold border-b border-[#1b365d] text-[#1b365d]">
+                <span>
+                  Class: {diary.className}
+                  {diary.section && diary.section !== "All" ? ` (${diary.section})` : ""}
+                </span>
+                <span>{diary.date}</span>
+              </div>
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="bg-[#1b365d] text-white">
+                    <th className="p-2 text-left w-[30%] border-r border-slate-500">SUBJECT</th>
+                    <th className="p-2 text-left">HOME WORK</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(diary.entries || []).map((entry, idx) => (
+                    <tr key={idx} className="border-t border-[#1b365d]">
+                      <td dir="auto" className="p-2 font-bold border-r border-[#1b365d]">
+                        {entry.subject}
+                      </td>
+                      <td dir="auto" className="p-2">
+                        {entry.homework}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ))}
         </div>
