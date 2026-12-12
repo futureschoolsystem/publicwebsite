@@ -93,6 +93,39 @@ Open `http://localhost:3000` to use the application.
 - `src/config/`: Cloudinary configuration
 - `src/lib/`: MongoDB connection utility
 
+## Mobile App APK Release Workflow
+
+The Android app checks `GET /api/app-version` ([src/app/api/app-version/route.js](src/app/api/app-version/route.js)) for updates.
+
+**Important rules for releases (for developers and AI assistants):**
+- **Do NOT commit `.apk` files to Git.** `public/releases/*.apk` is ignored in `.gitignore` to avoid repo bloat and GitHub's 50 MB / 100 MB file warnings.
+- **Do NOT set `apkUrl` to `https://futureschoolsystem.pk/releases/...`.** Hosting APKs on the website consumes site bandwidth; host them on **GitHub Releases** in this public repository (`futureschoolsystem/publicwebsite`, free and unlimited download bandwidth).
+
+When releasing a new app version (`<versionName>`, e.g. `1.0.14`):
+
+1. **Publish a GitHub Release**
+   - Locate the built APK (for example `public/releases/FutureSchoolSystem-v<versionName>.apk`).
+   - Create and publish a **non-draft** release on `https://github.com/futureschoolsystem/publicwebsite/releases/new`:
+     - **Tag & Title:** `v<versionName>` (targeting `main`)
+     - **Binary Asset:** attach `FutureSchoolSystem-v<versionName>.apk` under **Attach binaries by dropping them here or selecting them** (do not drop it into the Markdown description box).
+     - *(Or via GitHub CLI if `gh` is installed and authenticated: `gh release create v<versionName> public/releases/FutureSchoolSystem-v<versionName>.apk --title "v<versionName>" --notes "..."`)*
+   - Verify the public asset URL (must download in an incognito browser without GitHub login):
+     `https://github.com/futureschoolsystem/publicwebsite/releases/download/v<versionName>/FutureSchoolSystem-v<versionName>.apk`
+
+2. **Update Version Metadata (`src/app/api/app-version/route.js`)**
+   - Increment `versionCode` (integer) and update `versionName` (string, e.g. `"1.0.14"`).
+   - Set `apkUrl` to the exact GitHub Releases download URL from Step 1.
+   - Update `releaseNotes` (and `minVersionCode` / `forceUpdate` if needed).
+
+3. **Update Redirects (`next.config.mjs`)**
+   - In `redirects()`, update `latestApkUrl` to the new GitHub Releases URL and keep `/releases/FutureSchoolSystem.apk` and `/releases/FutureSchoolSystem-v<versionName>.apk` (plus previous version paths if referenced) redirecting there (`permanent: false`) so legacy links do not serve binaries from the website host.
+   - Keep the `no-store` cache headers on `/releases/:path*` so Cloudflare/CDNs do not cache stale redirect targets.
+
+4. **Verify & Deploy**
+   - Confirm `git status` does not track any `.apk` files under `public/releases/`.
+   - Run `npm run build` (and lint) to verify `next.config.mjs` and `/api/app-version`.
+   - Commit and push changes to `main`, then verify `https://futureschoolsystem.pk/api/app-version` returns the new `apkUrl`.
+
 ## Ready for Deployment
 
 This project is production-ready and can be deployed to Vercel, Netlify, or any platform that supports Next.js. It is built with modern tools for fast performance and scalable school operations.

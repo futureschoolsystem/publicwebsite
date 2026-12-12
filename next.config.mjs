@@ -20,10 +20,15 @@ const nextConfig = {
   },
   async redirects() {
     const latestApkUrl =
-      'https://github.com/futureschoolsystem/publicwebsite/releases/download/v1.0.13/FutureSchoolSystem-v1.0.13.apk';
+      'https://github.com/futureschoolsystem/publicwebsite/releases/download/v1.0.14/FutureSchoolSystem-v1.0.14.apk';
     return [
       {
         source: '/releases/FutureSchoolSystem.apk',
+        destination: latestApkUrl,
+        permanent: false,
+      },
+      {
+        source: '/releases/FutureSchoolSystem-v1.0.14.apk',
         destination: latestApkUrl,
         permanent: false,
       },

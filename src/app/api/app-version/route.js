@@ -7,7 +7,7 @@ export async function GET() {
       versionCode: 15,
       versionName: "1.0.14",
       minVersionCode: 1,
-      apkUrl: "https://futureschoolsystem.pk/releases/FutureSchoolSystem-v1.0.14.apk",
+      apkUrl: "https://github.com/futureschoolsystem/publicwebsite/releases/download/v1.0.14/FutureSchoolSystem-v1.0.14.apk",
       releaseNotes:
         "Added structured Daily Diary & Class Syllabus, Teacher & Admin login with approval workflow, and fixed Achievements badge clearing.",
       forceUpdate: false,
