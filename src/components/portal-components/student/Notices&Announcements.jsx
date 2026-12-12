@@ -75,7 +75,14 @@ export default function Notices() {
                   <span>{new Date(notice.date).toLocaleDateString()}</span>
                 </div>
 
-                <h3 className="text-lg font-semibold mt-2">{notice.heading}</h3>
+                {notice.isPersonalNotification ? (
+                  <div className="mt-2 space-y-2">
+                    <h3 className="text-lg font-bold text-indigo-800">{notice.title}</h3>
+                    <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">{notice.message}</p>
+                  </div>
+                ) : (
+                  <h3 className="text-lg font-semibold mt-2">{notice.heading}</h3>
+                )}
 
                 {/* Attachments */}
                 {url && (
