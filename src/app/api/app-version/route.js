@@ -4,11 +4,12 @@ export async function GET() {
   return NextResponse.json(
     {
       success: true,
-      versionCode: 11,
-      versionName: "1.0.10",
+      versionCode: 12,
+      versionName: "1.0.11",
       minVersionCode: 1,
       apkUrl: "https://futureschoolsystem.pk/releases/FutureSchoolSystem.apk",
-      releaseNotes: "Full support for DateSheet, Downloads & Daily Diary notifications, unified card badges, and clean single alerts without class tags in popups.",
+      releaseNotes:
+        "Real-time heads-up pop-up alerts for Fee Receipts, Attendance (Absent), Birthdays, and Custom Messages with full message popup support.",
       forceUpdate: false,
     }, 
     {

@@ -71,8 +71,19 @@ export default function Notices() {
                 key={notice._id}
                 className="p-4 border rounded-lg shadow bg-white"
               >
-                <div className="flex justify-between text-sm text-gray-600">
+                <div className="flex justify-between items-center text-sm text-gray-600">
                   <span>{new Date(notice.date).toLocaleDateString()}</span>
+                  {notice.isPersonalNotification && (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 capitalize">
+                      {notice.category === "fee"
+                        ? "💳 Fee Alert"
+                        : notice.category === "attendance"
+                        ? "📅 Attendance"
+                        : notice.category === "birthday"
+                        ? "🎂 Birthday"
+                        : "📢 Personal Alert"}
+                    </span>
+                  )}
                 </div>
 
                 {notice.isPersonalNotification ? (
