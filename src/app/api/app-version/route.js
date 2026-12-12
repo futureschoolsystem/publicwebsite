@@ -4,12 +4,12 @@ export async function GET() {
   return NextResponse.json(
     {
       success: true,
-      versionCode: 12,
-      versionName: "1.0.11",
+      versionCode: 13,
+      versionName: "1.0.12",
       minVersionCode: 1,
       apkUrl: "https://futureschoolsystem.pk/releases/FutureSchoolSystem.apk",
       releaseNotes:
-        "Real-time heads-up pop-up alerts for Fee Receipts, Attendance (Absent), Birthdays, and Custom Messages with full message popup support.",
+        "Added Student Awards & Achievements in Academics and Student Profile, plus real-time heads-up pop-up alerts for Fee Receipts, Attendance, Birthdays & Custom Messages.",
       forceUpdate: false,
     }, 
     {

@@ -1,19 +1,26 @@
 'use client'
 import React, { useEffect } from 'react'
-import { FaUser, FaPhone, FaEnvelope, FaMapMarkerAlt, FaIdCard, FaGraduationCap, FaEdit, FaWhatsapp } from "react-icons/fa"
+import { FaUser, FaPhone, FaEnvelope, FaMapMarkerAlt, FaIdCard, FaGraduationCap, FaEdit, FaWhatsapp, FaTrophy } from "react-icons/fa"
 import { useSession } from 'next-auth/react';
 import axios from 'axios';
 
 const PersonalInformation = () => {
   const { data: session, status } = useSession();
   const [personalInfo, setPersonalInfo] = React.useState(null);
+  const [awards, setAwards] = React.useState([]);
 
   useEffect(() => {
     async function fetchData() {
       if (session?.user?.registrationNo) {
         try {
-          const personalInfo = await axios.get(`/api/student/personal-info/${session.user.registrationNo}`);
-          setPersonalInfo(personalInfo.data);                                       
+          const [personalRes, awardsRes] = await Promise.all([
+            axios.get(`/api/student/personal-info/${session.user.registrationNo}`),
+            axios.get(`/api/student/awards/${session.user.registrationNo}`).catch(() => ({ data: { awards: [] } })),
+          ]);
+          setPersonalInfo(personalRes.data);
+          if (awardsRes?.data?.success && Array.isArray(awardsRes.data.awards)) {
+            setAwards(awardsRes.data.awards);
+          }
         } catch (error) {
          console.log(error)
         }
@@ -191,6 +198,43 @@ const PersonalInformation = () => {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Awards & Achievements */}
+      <div className="bg-white rounded-xl shadow-sm border border-amber-200 p-6">
+        <h3 className="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <FaTrophy className="text-amber-500" />
+          Awards &amp; Achievements
+        </h3>
+        {awards.length === 0 ? (
+          <p className="text-sm text-gray-500">No competition awards or achievements recorded yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {awards.map((award) => (
+              <div key={award.id} className="p-4 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-bold text-gray-900">{award.competitionTitle}</p>
+                  <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+                    {award.competitionStatus}
+                  </span>
+                </div>
+                <p className="text-xs text-gray-600">
+                  {award.category}
+                  {award.eventDate ? ` • ${new Date(award.eventDate).toLocaleDateString()}` : ""}
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
+                    {award.position}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                    🏅 {award.awardStatus}
+                  </span>
+                </div>
+                {award.remarks && <p className="text-xs text-gray-600 pt-1">{award.remarks}</p>}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Emergency Contact */}

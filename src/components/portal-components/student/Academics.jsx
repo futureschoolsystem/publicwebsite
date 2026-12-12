@@ -8,6 +8,26 @@ const Academics = () => {
   const [year, setYear] = React.useState(currentYear);
   const [testType, setTestType] = React.useState('');
   const [loading, setLoading] = React.useState(false);
+  const [awards, setAwards] = React.useState([]);
+  const [awardsLoading, setAwardsLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    async function loadAwards() {
+      if (!session?.user?.registrationNo) return;
+      try {
+        setAwardsLoading(true);
+        const res = await axios.get(`/api/student/awards/${session.user.registrationNo}`);
+        if (res.data?.success && Array.isArray(res.data.awards)) {
+          setAwards(res.data.awards);
+        }
+      } catch (err) {
+        console.error('Error loading student awards:', err);
+      } finally {
+        setAwardsLoading(false);
+      }
+    }
+    loadAwards();
+  }, [session?.user?.registrationNo]);
 
   const currentYearNum = new Date().getFullYear();
   const availableYears = [
@@ -660,6 +680,65 @@ function printResultCards(data) {
             </span>
           )}
         </button>
+      </div>
+
+      {/* Awards & Achievements Section */}
+      <div className="mt-8 pt-6 border-t border-gray-100">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xl">🏆</span>
+            <div>
+              <h3 className="text-lg font-bold text-gray-800">Awards &amp; Achievements</h3>
+              <p className="text-xs text-gray-500">School competitions, positions &amp; honours earned</p>
+            </div>
+          </div>
+          {awards.length > 0 && (
+            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+              {awards.length} Award{awards.length > 1 ? 's' : ''}
+            </span>
+          )}
+        </div>
+
+        {awardsLoading ? (
+          <p className="text-sm text-gray-500 py-3">Loading awards...</p>
+        ) : awards.length === 0 ? (
+          <div className="p-4 rounded-xl bg-gray-50 border border-dashed border-gray-200 text-sm text-gray-500">
+            No competition awards recorded yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {awards.map((award) => (
+              <div
+                key={award.id}
+                className="p-4 rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/70 to-white shadow-xs space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 className="font-bold text-gray-900 text-sm">{award.competitionTitle}</h4>
+                    <p className="text-xs text-gray-500">
+                      {award.category}
+                      {award.eventDate ? ` • ${new Date(award.eventDate).toLocaleDateString()}` : ''}
+                    </p>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 shrink-0">
+                    {award.competitionStatus}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
+                    {award.position}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                    🏅 {award.awardStatus}
+                  </span>
+                </div>
+                {award.remarks && (
+                  <p className="text-xs text-gray-600 pt-1">{award.remarks}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
