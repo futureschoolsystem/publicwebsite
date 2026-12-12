@@ -7,7 +7,7 @@ export async function GET() {
       versionCode: 14,
       versionName: "1.0.13",
       minVersionCode: 1,
-      apkUrl: "https://futureschoolsystem.pk/releases/FutureSchoolSystem-v1.0.13.apk",
+      apkUrl: "https://github.com/futureschoolsystem/publicwebsite/releases/download/v1.0.13/FutureSchoolSystem-v1.0.13.apk",
       releaseNotes:
         "Added Achievements quick-action tile on Dashboard, Awards & Achievements in Academics and Student Profile, and fixed update download caching.",
       forceUpdate: false,

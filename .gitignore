@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# APK binaries (hosted via GitHub Releases)
+public/releases/*.apk
