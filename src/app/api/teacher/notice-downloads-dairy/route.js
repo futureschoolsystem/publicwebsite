@@ -34,6 +34,7 @@ export async function POST(req) {
     await notice.save();
 
     // Trigger instant push notification to parents' phones outside the app (even when closed)
+    let pushSent = false;
     try {
       const typeLabels = {
         Notices: "School Notice",
@@ -44,11 +45,18 @@ export async function POST(req) {
         TimeTable: "Class Timetable",
         Syllabus: "Course Syllabus",
       };
+      const typeCategories = {
+        Notices: "notice",
+        DailyDairy: "diary",
+        Downloads: "download",
+        DateSheet: "result",
+        Syllabus: "syllabus",
+      };
       const cleanTitle = typeLabels[type] || "School Alert";
       // Clean heading only: do not append Class or Section into mobile popup message
       const cleanBody = heading;
 
-      await sendPushNotification({
+      pushSent = await sendPushNotification({
         title: cleanTitle,
         body: cleanBody,
         topic: "notices",
@@ -56,7 +64,7 @@ export async function POST(req) {
           id: notice._id ? notice._id.toString() : "",
           type: type,
           heading: heading,
-          category: type === "Notices" ? "notice" : (type === "DailyDairy" ? "diary" : (type === "DateSheet" ? "result" : (type === "Downloads" ? "download" : "notice"))),
+          category: typeCategories[type] || "notice",
         },
       });
     } catch (pushErr) {
@@ -64,7 +72,7 @@ export async function POST(req) {
     }
 
     return NextResponse.json(
-      { success: true, notice },
+      { success: true, notice, pushSent },
       { status: 201 }
     );
 

@@ -22,7 +22,15 @@ function getFirebaseMessaging() {
       credentialData = JSON.parse(fs.readFileSync(altKeyPath, "utf-8"));
     } else if (process.env.FIREBASE_SERVICE_ACCOUNT) {
       try {
-        credentialData = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+        let rawEnv = process.env.FIREBASE_SERVICE_ACCOUNT.trim();
+        // Strip accidental outer single or double quotes when copied from .env files
+        if (
+          (rawEnv.startsWith("'") && rawEnv.endsWith("'")) ||
+          (rawEnv.startsWith('"') && rawEnv.endsWith('"'))
+        ) {
+          rawEnv = rawEnv.slice(1, -1).trim();
+        }
+        credentialData = JSON.parse(rawEnv);
       } catch (parseErr) {
         console.error("Error parsing FIREBASE_SERVICE_ACCOUNT env var:", parseErr);
       }
@@ -35,9 +43,12 @@ function getFirebaseMessaging() {
     }
 
     if (credentialData) {
+      if (typeof credentialData.private_key === "string") {
+        credentialData.private_key = credentialData.private_key.replace(/\\n/g, "\n");
+      }
       initializeApp({
         credential: cert(credentialData),
-        projectId: "futureschoolsystem",
+        projectId: credentialData.project_id || credentialData.projectId || "futureschoolsystem",
       });
       console.log("Firebase Admin successfully initialized for Push Notifications.");
       return getMessaging();
@@ -49,6 +60,37 @@ function getFirebaseMessaging() {
     console.error("Error initializing Firebase Admin:", err);
     return null;
   }
+}
+
+function buildTopicMessage({ title, body, topic, data = {} }) {
+  const stringData = {};
+  for (const [key, value] of Object.entries(data)) {
+    stringData[key] = String(value);
+  }
+  stringData["title"] = String(title);
+  stringData["body"] = String(body);
+  stringData["click_action"] = "FLUTTER_NOTIFICATION_CLICK";
+
+  return {
+    topic,
+    notification: {
+      title,
+      body,
+    },
+    data: stringData,
+    android: {
+      priority: "high",
+      notification: {
+        channelId: "fss_alerts_channel",
+        sound: "default",
+        priority: "max",
+        defaultSound: true,
+        defaultVibrateTimings: true,
+        visibility: "public",
+        tag: String(data.id || `fss_${Date.now()}`),
+      },
+    },
+  };
 }
 
 /**
@@ -68,40 +110,57 @@ export async function sendPushNotification({
   }
 
   try {
-    const stringData = {};
-    for (const [key, value] of Object.entries(data)) {
-      stringData[key] = String(value);
-    }
-    stringData["title"] = String(title);
-    stringData["body"] = String(body);
-    stringData["click_action"] = "FLUTTER_NOTIFICATION_CLICK";
-
-    const message = {
-      topic: topic,
-      notification: {
-        title: title,
-        body: body,
-      },
-      data: stringData,
-      android: {
-        priority: "high",
-        notification: {
-          channelId: "fss_alerts_channel",
-          sound: "default",
-          priority: "max",
-          defaultSound: true,
-          defaultVibrateTimings: true,
-          visibility: "public",
-          tag: String(data.id || `fss_${Date.now()}`),
-        },
-      },
-    };
-
+    const message = buildTopicMessage({ title, body, topic, data });
     const response = await messaging.send(message);
     console.log("Push notification successfully sent via Firebase:", response);
     return true;
   } catch (error) {
     console.error("Failed to send push notification via Firebase:", error);
     return false;
+  }
+}
+
+/**
+ * Sends a push notification to multiple FCM topics in batches of 500 via sendEach.
+ */
+export async function sendPushToTopics({
+  topics = [],
+  title,
+  body,
+  data = {},
+}) {
+  const uniqueTopics = [...new Set(topics.filter(Boolean))];
+  if (uniqueTopics.length === 0) {
+    return { sent: false, successCount: 0, failureCount: 0 };
+  }
+
+  const messaging = getFirebaseMessaging();
+  if (!messaging) {
+    console.warn("Skipping batch push notification: Firebase Messaging not initialized.");
+    return { sent: false, successCount: 0, failureCount: uniqueTopics.length };
+  }
+
+  try {
+    let successCount = 0;
+    let failureCount = 0;
+    const chunkSize = 500;
+
+    for (let i = 0; i < uniqueTopics.length; i += chunkSize) {
+      const chunk = uniqueTopics.slice(i, i + chunkSize);
+      const messages = chunk.map((topic) =>
+        buildTopicMessage({ title, body, topic, data })
+      );
+      const res = await messaging.sendEach(messages);
+      successCount += res.successCount;
+      failureCount += res.failureCount;
+    }
+
+    console.log(
+      `Batch push finished (${uniqueTopics.length} topics): ${successCount} sent, ${failureCount} failed.`
+    );
+    return { sent: successCount > 0, successCount, failureCount };
+  } catch (error) {
+    console.error("Failed to send batch push notification via Firebase:", error);
+    return { sent: false, successCount: 0, failureCount: uniqueTopics.length };
   }
 }

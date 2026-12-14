@@ -3,8 +3,7 @@ import { connect } from "@/lib/mongodb";
 import { authenticateStaffRequest } from "@/lib/staffAuth";
 import DailyDiary from "@/models/dailyDiarySchema";
 import Syllabus, { SYLLABUS_TERMS } from "@/models/syllabusSchema";
-import Student from "@/models/studentSchema";
-import { sendPushNotification } from "@/lib/pushNotification";
+import { notifyAcademicMaterialPublished } from "@/lib/academicPush";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -172,10 +171,24 @@ export async function POST(request) {
         publishedAt: resolvedStatus === "Published" ? new Date() : null,
       });
 
+      let pushSent = false;
+      if (resolvedStatus === "Published") {
+        try {
+          const pushResult = await notifyAcademicMaterialPublished({
+            kind: "syllabus",
+            item: created,
+          });
+          pushSent = pushResult?.sent === true;
+        } catch (pushErr) {
+          console.error("Failed to send syllabus push:", pushErr);
+        }
+      }
+
       return NextResponse.json(
         {
           success: true,
           item: created,
+          pushSent,
           message:
             resolvedStatus === "Published"
               ? "Syllabus published."
@@ -217,33 +230,24 @@ export async function POST(request) {
       publishedAt: resolvedStatus === "Published" ? new Date() : null,
     });
 
+    let pushSent = false;
     if (resolvedStatus === "Published") {
       try {
-        const students = await Student.find({
-          status: "Active",
-          className,
-          ...(resolvedCampus !== "All" ? { campusName: resolvedCampus } : {}),
-        })
-          .select("registrationNo")
-          .lean();
-
-        await Promise.all(
-          students.map((s) =>
-            sendPushNotification({
-              title: `Daily Diary (${date})`,
-              body: `${className} homework updated for ${date}.`,
-              topic: `student_${String(s.registrationNo).replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase()}`,
-              data: { id: String(created._id), category: "diary", type: "DailyDairy" },
-            })
-          )
-        );
-      } catch {}
+        const pushResult = await notifyAcademicMaterialPublished({
+          kind: "diary",
+          item: created,
+        });
+        pushSent = pushResult?.sent === true;
+      } catch (pushErr) {
+        console.error("Failed to send daily diary push:", pushErr);
+      }
     }
 
     return NextResponse.json(
       {
         success: true,
         item: created,
+        pushSent,
         message:
           resolvedStatus === "Published"
             ? "Daily diary published."

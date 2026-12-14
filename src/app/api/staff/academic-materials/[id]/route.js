@@ -3,6 +3,7 @@ import { connect } from "@/lib/mongodb";
 import { authenticateStaffRequest } from "@/lib/staffAuth";
 import DailyDiary from "@/models/dailyDiarySchema";
 import Syllabus from "@/models/syllabusSchema";
+import { notifyAcademicMaterialPublished } from "@/lib/academicPush";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -45,6 +46,7 @@ export async function PATCH(request, context) {
       );
     }
 
+    const wasPublished = doc.status === "Published";
     const nextStatus = body.status === "Draft" ? "Draft" : "Published";
     doc.status = nextStatus;
     if (nextStatus === "Published") {
@@ -53,8 +55,21 @@ export async function PATCH(request, context) {
     }
     await doc.save();
 
+    let pushSent = false;
+    if (!wasPublished && nextStatus === "Published") {
+      try {
+        const pushResult = await notifyAcademicMaterialPublished({
+          kind,
+          item: doc,
+        });
+        pushSent = pushResult?.sent === true;
+      } catch (pushErr) {
+        console.error(`Failed to send ${kind} approval push:`, pushErr);
+      }
+    }
+
     return NextResponse.json(
-      { success: true, item: doc, message: `Status updated to ${nextStatus}` },
+      { success: true, item: doc, pushSent, message: `Status updated to ${nextStatus}` },
       { status: 200, headers: corsHeaders }
     );
   } catch (err) {
