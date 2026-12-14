@@ -4,18 +4,20 @@ export async function GET() {
   return NextResponse.json(
     {
       success: true,
-      versionCode: 15,
-      versionName: "1.0.14",
+      versionCode: 16,
+      versionName: "1.0.15",
       minVersionCode: 1,
-      apkUrl: "https://github.com/futureschoolsystem/publicwebsite/releases/download/v1.0.14/FutureSchoolSystem-v1.0.14.apk",
+      apkUrl: "https://github.com/futureschoolsystem/publicwebsite/releases/download/v1.0.15/FutureSchoolSystem-v1.0.15.apk",
       releaseNotes:
-        "Added structured Daily Diary & Class Syllabus, Teacher & Admin login with approval workflow, and fixed Achievements badge clearing.",
+        "Added real-time Daily Diary & Syllabus push notifications, Syllabus unread badge & bell category, and structured diary titles.",
       forceUpdate: false,
     },
     {
       headers: {
         "Access-Control-Allow-Origin": "*",
-        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+        "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        "CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        "Cloudflare-CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
       },
     }
   );
