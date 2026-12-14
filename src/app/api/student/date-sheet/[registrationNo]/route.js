@@ -1,16 +1,11 @@
 import DateSheetPublishPermission from "@/models/dateSheetPublishPermissionSchema";
 import DateSheet from "@/models/dateSheetSchema";
-import NoticeDownloadDairy from "@/models/noticeDownloadsDairySchema";
-import Student from "@/models/studentSchema";
-import { connect } from "@/lib/mongodb";
+import { getStudentContext, getStudentNoticeResources } from "@/lib/studentData";
 import { NextResponse } from "next/server";
 
 export async function GET(request, context) {
   const { registrationNo } = await context.params;
-
-  await connect();
-
-  const student = await Student.findOne({ registrationNo });
+  const student = await getStudentContext(registrationNo);
 
   if (!student) {
     return NextResponse.json({
@@ -19,43 +14,37 @@ export async function GET(request, context) {
     });
   }
 
-  // 1. Fetch teacher-uploaded DateSheets from NoticeDownloadDairy
-  const uploadedDateSheets = await NoticeDownloadDairy.find({
-    className: { $in: [student.className, "All"] },
-    campusName: { $in: [student.campusName, "All"] },
-    section: { $in: [student.section, "All"] },
-    type: "DateSheet",
-  }).sort({ createdAt: -1 });
+  const [uploadedDateSheets, permissions] = await Promise.all([
+    getStudentNoticeResources(student, "DateSheet"),
+    DateSheetPublishPermission.find()
+      .select("year testType dateSheetType")
+      .lean(),
+  ]);
 
   // 2. Fetch structured table DateSheets if permission granted
   let filteredDateSheets = [];
   try {
-    const permissions = await DateSheetPublishPermission.find();
-
     if (permissions.length > 0) {
-      const DateSheets = await Promise.all(
-        permissions.map((p) => {
-          let query = {};
-          if (p.year && p.testType) {
-            query = {
-              year: p.year,
-              testType: p.testType,
-            };
-            if (p.dateSheetType) {
-              query.dateSheetType = p.dateSheetType;
-            }
-          }
-          return DateSheet.findOne(query);
-        })
-      );
+      const specificQueries = permissions
+        .filter((p) => p.year && p.testType)
+        .map((p) => {
+          const query = { year: p.year, testType: p.testType };
+          if (p.dateSheetType) query.dateSheetType = p.dateSheetType;
+          return query;
+        });
+      const hasWildcard = permissions.some((p) => !p.year || !p.testType);
 
-      const validDateSheets = DateSheets.filter(Boolean);
+      const validDateSheets = hasWildcard
+        ? await DateSheet.find().lean()
+        : specificQueries.length > 0
+          ? await DateSheet.find({ $or: specificQueries }).lean()
+          : [];
 
       filteredDateSheets = validDateSheets.map((ds) => ({
-        ...ds._doc,
-        schedule: ds.schedule.map((day) => ({
-          ...day._doc,
-          papers: day.papers.filter(
+        ...ds,
+        schedule: (ds.schedule || []).map((day) => ({
+          ...day,
+          papers: (day.papers || []).filter(
             (paper) => paper.className === student.className
           ),
         })),
@@ -77,6 +66,6 @@ export async function GET(request, context) {
   return NextResponse.json({
     success: true,
     DateSheets: filteredDateSheets,
-    uploadedDateSheets: uploadedDateSheets,
+    uploadedDateSheets,
   });
 }

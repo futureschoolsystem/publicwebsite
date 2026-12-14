@@ -11,7 +11,9 @@ export async function GET(req) {
   const selectedDate = new Date(date);
   selectedDate.setHours(0, 0, 0, 0);
 
-  const record = await DailyLoginCount.findOne({ date: selectedDate });
+  const record = await DailyLoginCount.findOne({ date: selectedDate })
+    .select("loginStudents")
+    .lean();
 
   return NextResponse.json({
     success: true,

@@ -1,6 +1,5 @@
-import Student from "@/models/studentSchema";
 import Syllabus from "@/models/syllabusSchema";
-import { connect } from "@/lib/mongodb";
+import { getStudentContext } from "@/lib/studentData";
 import { NextResponse } from "next/server";
 
 const corsHeaders = {
@@ -16,9 +15,10 @@ export async function OPTIONS() {
 export async function GET(request, context) {
   try {
     const { registrationNo } = await context.params;
-    await connect();
-
-    const student = await Student.findOne({ registrationNo });
+    const student = await getStudentContext(
+      registrationNo,
+      "registrationNo className campusName"
+    );
     if (!student) {
       return NextResponse.json(
         { success: false, message: "Student not found! Login First" },

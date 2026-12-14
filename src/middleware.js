@@ -1,6 +1,16 @@
 import { getToken } from "next-auth/jwt";
 import { NextResponse } from "next/server";
 
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, Accept",
+};
+
+export const config = {
+  matcher: ["/api/:path*", "/student/:path*", "/teacher/:path*", "/admin/:path*", "/login"],
+};
+
 export async function middleware(req) {
   const { pathname } = req.nextUrl;
 
@@ -10,22 +20,21 @@ export async function middleware(req) {
       return new NextResponse(null, {
         status: 204,
         headers: {
-          "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, Accept",
+          ...CORS_HEADERS,
           "Access-Control-Max-Age": "86400",
         },
       });
     }
 
     const response = NextResponse.next();
-    response.headers.set("Access-Control-Allow-Origin", "*");
-    response.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
-    response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Accept");
+    for (const [key, value] of Object.entries(CORS_HEADERS)) {
+      response.headers.set(key, value);
+    }
     return response;
   }
 
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+  const role = typeof token?.role === "string" ? token.role.toLowerCase() : "";
 
   // Redirect authenticated users away from login page
   if (
@@ -33,44 +42,29 @@ export async function middleware(req) {
     (token.userName || token.registrationNo) &&
     pathname.startsWith("/login")
   ) {
-    return NextResponse.redirect(new URL(`/${token.role}`, req.url));
+    return NextResponse.redirect(new URL(`/${role}`, req.url));
   }
 
-  // Skip static files and Next.js internals
-  if (
-    !pathname.startsWith("/student") &&
-    !pathname.startsWith("/teacher") &&
-    !pathname.startsWith("/admin")
-  ) {
-    return NextResponse.next();
-  }
-
-  // Allow public access to login page
+  // Allow unauthenticated access to login page
   if (pathname.startsWith("/login")) {
     return NextResponse.next();
   }
 
   // Redirect if not authenticated (no token for either user type)
-  if (
-    !token ||
-    (
-      !token.userName &&
-      !token.registrationNo
-    )
-  ) {
+  if (!token || (!token.userName && !token.registrationNo)) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
   // Only allow admins/teachers/students to their parts
-  if (pathname.startsWith("/student") && token.role !== "student") {
+  if (pathname.startsWith("/student") && role !== "student") {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
-  if (pathname.startsWith("/teacher") && token.role !== "teacher") {
+  if (pathname.startsWith("/teacher") && role !== "teacher") {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
-  if (pathname.startsWith("/admin") && token.role !== "admin") {
+  if (pathname.startsWith("/admin") && role !== "admin") {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 

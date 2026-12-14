@@ -39,4 +39,6 @@ const dateSheetSchema = new mongoose.Schema({
   ]
 }, { timestamps: true });
 
+dateSheetSchema.index({ year: 1, testType: 1, dateSheetType: 1 });
+
 export default mongoose.models.DateSheet || mongoose.model("DateSheet", dateSheetSchema);

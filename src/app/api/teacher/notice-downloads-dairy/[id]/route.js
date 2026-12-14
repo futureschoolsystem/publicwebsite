@@ -5,7 +5,7 @@ import cloudinary from "@/config/cloudinary";
 
 export async function DELETE(request,{params}) {
     try {
-        connect();
+        await connect();
         const {id}= await params;
         const deleteNotice=await NoticeDownloadsDariy.findByIdAndDelete(id);
         if(!deleteNotice) return NextResponse.json({success:false,message:"Notice not found"}, {status:404});

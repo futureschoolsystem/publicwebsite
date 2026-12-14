@@ -1,6 +1,5 @@
-import Student from "@/models/studentSchema";
 import Competition from "@/models/competitionSchema";
-import { connect } from "@/lib/mongodb";
+import { getStudentContext } from "@/lib/studentData";
 import { NextResponse } from "next/server";
 
 const corsHeaders = {
@@ -16,9 +15,7 @@ export async function OPTIONS() {
 export async function GET(request, context) {
   try {
     const { registrationNo } = await context.params;
-    await connect();
-
-    const student = await Student.findOne({ registrationNo });
+    const student = await getStudentContext(registrationNo, "registrationNo");
     if (!student) {
       return NextResponse.json(
         { success: false, message: "Student not found! Login First" },
@@ -29,6 +26,9 @@ export async function GET(request, context) {
     const competitions = await Competition.find({
       "winners.registrationNo": student.registrationNo,
     })
+      .select(
+        "title category eventDate academicYear campusName status description winners createdAt"
+      )
       .sort({ eventDate: -1, createdAt: -1 })
       .lean();
 

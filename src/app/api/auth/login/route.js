@@ -36,7 +36,9 @@ export async function POST(request) {
     if (body.role === "student") {
       const student = await Student.findOne({
         registrationNo: body.registrationNo,
-      });
+      })
+        .select("registrationNo name contact1")
+        .lean();
       if (!student) {
         return NextResponse.json(
           { status: 400, errors: "Please enter Correct registrationNo" },
@@ -87,11 +89,10 @@ export async function POST(request) {
     }
     const requestedRole = String(body.role || "").trim().toLowerCase();
     if (requestedRole === "admin" || requestedRole === "teacher") {
-      const user = await User.findOne({
-        userName: body.userName,
-        role: { $regex: `^${requestedRole}$`, $options: "i" },
-      });
-      if (!user) {
+      const user = await User.findOne({ userName: body.userName })
+        .select("_id userName password role assignedClasses assignedCampus allowedPages")
+        .lean();
+      if (!user || String(user.role || "").trim().toLowerCase() !== requestedRole) {
         return NextResponse.json(
           { status: 400, errors: "Please enter Correct userName and Role" },
           { status: 400 },

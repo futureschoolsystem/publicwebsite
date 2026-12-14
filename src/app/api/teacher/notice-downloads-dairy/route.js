@@ -91,7 +91,7 @@ export async function POST(req) {
 export async function GET() {
   try {
     await connect();
-    const notices = await NoticeDownloadDairy.find().sort({ date: -1 });
+    const notices = await NoticeDownloadDairy.find().sort({ date: -1 }).lean();
     return NextResponse.json({ success: true, notices });
   } catch (error) {
     return NextResponse.json(

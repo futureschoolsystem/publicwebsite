@@ -67,11 +67,22 @@ export async function POST(request) {
   }
 }
 
-export async function GET() {
+export async function GET(request) {
   try {
     await connect();
-    const bannerPhoto = await BannerPhoto.findOne({});
-    return NextResponse.json(bannerPhoto || {}, { status: 200 });
+    const { searchParams } = new URL(request.url);
+    const bypassCache = searchParams.get("fresh") === "1";
+    const bannerPhoto = await BannerPhoto.findOne({})
+      .select("photoUrl publicId")
+      .lean();
+    return NextResponse.json(bannerPhoto || {}, {
+      status: 200,
+      headers: {
+        "Cache-Control": bypassCache
+          ? "no-store"
+          : "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+      },
+    });
   } catch (error) {
     console.error("Error fetching banner photo:", error);
     return NextResponse.json(

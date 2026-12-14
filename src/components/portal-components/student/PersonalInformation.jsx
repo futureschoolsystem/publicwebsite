@@ -27,7 +27,7 @@ const PersonalInformation = () => {
       }
     }
     fetchData();
-  }, [session]);
+  }, [session?.user?.registrationNo]);
 
   if (status === "loading") {
     return <p>Loading...</p>;

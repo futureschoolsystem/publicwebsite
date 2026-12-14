@@ -1,4 +1,5 @@
 import CredentialsProvider from "next-auth/providers/credentials";
+import bcrypt from "bcrypt";
 import { connect } from "@/lib/mongodb";
 import User from "@/models/userSchema";
 import Student from "@/models/studentSchema";
@@ -33,34 +34,55 @@ export const authOptions = {
         registrationNo: { label: "registrationNo", type: "text" },
         contact: { label: "contact", type: "text" },
       },
-      async authorize(credentials, req) {
-         connect();
+      async authorize(credentials) {
+        if (!credentials) return null;
+        await connect();
+
+        const requestedRole = String(credentials.role || "").trim().toLowerCase();
+
         // Staff login
-        if (credentials.userName && credentials.password) {
-          const user = await User.findOne({
-            userName: credentials.userName,
-          });  
-          if (user) {
-            return {
-              id: user._id.toString(),
-              userName: user.userName,
-              role: user.role,
-            };
-          }
+        if (
+          credentials.userName &&
+          credentials.password &&
+          requestedRole !== "student"
+        ) {
+          const user = await User.findOne({ userName: credentials.userName })
+            .select("_id userName password role")
+            .lean();
+          if (!user) return null;
+
+          const userRole = String(user.role || "").trim().toLowerCase();
+          if (userRole !== "admin" && userRole !== "teacher") return null;
+          if (requestedRole && requestedRole !== userRole) return null;
+
+          const isMatch = await bcrypt.compare(credentials.password, user.password);
+          if (!isMatch) return null;
+
+          return {
+            id: user._id.toString(),
+            userName: user.userName,
+            role: userRole,
+          };
         }
 
         // Student login
-        if (credentials.registrationNo && credentials.contact) {
+        if (
+          credentials.registrationNo &&
+          credentials.contact &&
+          (!requestedRole || requestedRole === "student")
+        ) {
           const student = await Student.findOne({
             registrationNo: credentials.registrationNo,
-            contact1: credentials.contact
-          });
+            contact1: credentials.contact,
+          })
+            .select("_id registrationNo contact1")
+            .lean();
           if (student) {
             return {
               id: student._id.toString(),
               registrationNo: student.registrationNo,
               contact: student.contact1,
-              role: credentials.role,
+              role: "student",
             };
           }
         }

@@ -20,7 +20,9 @@ export async function GET(req) {
     const attendanceRecord = await StudentMonthlyAttendance.findOne({
       studentId,
       month,
-    }).lean();
+    })
+      .select("days")
+      .lean();
     
 
     if (!attendanceRecord) {

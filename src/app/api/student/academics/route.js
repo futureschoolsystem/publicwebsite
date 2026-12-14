@@ -24,12 +24,22 @@ export async function GET(request) {
 
     // Default to current year if year is not provided
     const year = yearParam ? yearParam.trim() : new Date().getFullYear().toString();
+    const yearNum = Number(year);
 
-    // Check if result publish permission exists for this year and testType
-    const permission = await ResultPublishPermission.findOne({
-      year: String(year),
-      testType: testType,
-    });
+    // Check publish permission and fetch student in parallel
+    const [permission, student] = await Promise.all([
+      ResultPublishPermission.findOne({
+        year: String(year),
+        testType: testType,
+      })
+        .select("stopFeeDefaultersResult")
+        .lean(),
+      Student.findOne({ registrationNo })
+        .select(
+          "name registrationNo fatherName className section campusName photo feeRecords otherFeeChargesRecords"
+        )
+        .lean(),
+    ]);
 
     if (!permission) {
       return NextResponse.json({
@@ -38,8 +48,6 @@ export async function GET(request) {
       });
     }
 
-    // Find the student
-    const student = await Student.findOne({ registrationNo });
     if (!student) {
       return NextResponse.json({
         success: false,
@@ -47,21 +55,21 @@ export async function GET(request) {
       });
     }
 
-    // If stopFeeDefaultersResult is active, verify fees
+    // If stopFeeDefaultersResult is active, verify unpaid status without loading full fee docs
     if (permission.stopFeeDefaultersResult) {
-      const studentWithFees = await Student.findById(student._id)
-        .populate("feeRecords")
-        .populate("otherFeeChargesRecords");
+      const feeIds = student.feeRecords || [];
+      const otherFeeIds = student.otherFeeChargesRecords || [];
 
-      const hasUnpaidFeeRecords = studentWithFees?.feeRecords?.some(
-        (fee) => fee.status === "Unpaid"
-      );
+      const [hasUnpaidFee, hasUnpaidOtherFee] = await Promise.all([
+        feeIds.length > 0
+          ? Fee.exists({ _id: { $in: feeIds }, status: "Unpaid" })
+          : null,
+        otherFeeIds.length > 0
+          ? OtherFeePayment.exists({ _id: { $in: otherFeeIds }, status: "Unpaid" })
+          : null,
+      ]);
 
-      const hasUnpaidOtherFees = studentWithFees?.otherFeeChargesRecords?.some(
-        (otherFee) => otherFee.status === "Unpaid"
-      );
-
-      if (hasUnpaidFeeRecords || hasUnpaidOtherFees) {
+      if (hasUnpaidFee || hasUnpaidOtherFee) {
         return NextResponse.json({
           success: false,
           message:
@@ -70,37 +78,39 @@ export async function GET(request) {
       }
     }
 
-    // Fetch the requested academic record
-    const record = await StudentMarks.findOne({
-      student_id: student._id.toString(),
-      testType,
-      year: Number(year),
-    });
+    const studentIdStr = student._id.toString();
+    let record = null;
+    let firstTermRecord = null;
+
+    if (testType === "Second Term") {
+      const marks = await StudentMarks.find({
+        student_id: studentIdStr,
+        $or: [
+          { testType: "Second Term", year: yearNum },
+          { testType: "First Term", year: { $in: [yearNum, yearNum - 1] } },
+        ],
+      }).lean();
+
+      record =
+        marks.find((m) => m.testType === "Second Term" && m.year === yearNum) ||
+        null;
+      firstTermRecord =
+        marks.find((m) => m.testType === "First Term" && m.year === yearNum) ||
+        marks.find((m) => m.testType === "First Term" && m.year === yearNum - 1) ||
+        null;
+    } else {
+      record = await StudentMarks.findOne({
+        student_id: studentIdStr,
+        testType,
+        year: yearNum,
+      }).lean();
+    }
 
     if (!record) {
       return NextResponse.json({
         success: false,
         message: `No academic records found for ${testType} in year ${year}.`,
       });
-    }
-
-    // For Second Term (Annual), also fetch First Term record if available
-    let firstTermRecord = null;
-    if (testType === "Second Term") {
-      firstTermRecord = await StudentMarks.findOne({
-        student_id: student._id.toString(),
-        testType: "First Term",
-        year: Number(year),
-      });
-
-      // Fallback to year - 1 if not recorded in the same year
-      if (!firstTermRecord) {
-        firstTermRecord = await StudentMarks.findOne({
-          student_id: student._id.toString(),
-          testType: "First Term",
-          year: Number(year) - 1,
-        });
-      }
     }
 
     const result = [

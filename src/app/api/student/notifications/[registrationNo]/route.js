@@ -1,14 +1,11 @@
-import Student from "@/models/studentSchema";
 import StudentNotification from "@/models/studentNotificationSchema";
-import { connect } from "@/lib/mongodb";
+import { getStudentContext } from "@/lib/studentData";
 import { NextResponse } from "next/server";
 
 export async function GET(request, context) {
   try {
     const { registrationNo } = await context.params;
-    await connect();
-
-    const student = await Student.findOne({ registrationNo });
+    const student = await getStudentContext(registrationNo, "registrationNo");
     if (!student) {
       return NextResponse.json(
         { success: false, message: "Student not found! Login First" },

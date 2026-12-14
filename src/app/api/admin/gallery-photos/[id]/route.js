@@ -7,6 +7,7 @@ import cloudinary from "@/config/cloudinary";
 
 export async function DELETE(request, { params }) {
   try {
+    await connect();
     const { id } =await params;
     const galleryPhoto = await GalleryPhoto.findById(id);
     if (!galleryPhoto) {

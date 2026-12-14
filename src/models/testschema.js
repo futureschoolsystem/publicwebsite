@@ -41,5 +41,7 @@ const studentMarksSchema = new mongoose.Schema({
   timestamps: true
 });
 
+studentMarksSchema.index({ student_id: 1, testType: 1, year: 1 });
+
 const StudentMarks = mongoose.models.StudentMarks || mongoose.model('StudentMarks', studentMarksSchema) ;
 export default StudentMarks;

@@ -27,7 +27,7 @@ export async function POST(req) {
 export async function GET() {
     try {
         await connect();
-        const permissions = await ResultPublishPermission.find();
+        const permissions = await ResultPublishPermission.find().lean();
         return NextResponse.json({ success: true, permissions });
     } catch (error) {
         console.error("Error fetching permissions:", error);

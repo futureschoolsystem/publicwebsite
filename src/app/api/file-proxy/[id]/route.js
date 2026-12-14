@@ -8,7 +8,9 @@ export async function GET(request, { params }) {
     await connect();
     const { id } = await params;
 
-    const record = await NoticeDownloadDairy.findById(id);
+    const record = await NoticeDownloadDairy.findById(id)
+      .select("publicId format resourceType originalFilename")
+      .lean();
     if (!record) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
@@ -20,7 +22,7 @@ export async function GET(request, { params }) {
       { resource_type: record.resourceType || "raw" }
     );
 
-    // Fetch the file from Cloudinary server-side (no CORS/auth issues)
+    // Stream file from Cloudinary server-side (avoids buffering entire file in RAM)
     const response = await fetch(downloadUrl);
     if (!response.ok) {
       return NextResponse.json(
@@ -29,9 +31,9 @@ export async function GET(request, { params }) {
       );
     }
 
-    const buffer = await response.arrayBuffer();
     const contentType =
       response.headers.get("content-type") || "application/octet-stream";
+    const contentLength = response.headers.get("content-length");
 
     // Check if user wants to view inline or download
     const { searchParams } = new URL(request.url);
@@ -43,13 +45,18 @@ export async function GET(request, { params }) {
         ? `inline; filename="${filename}"`
         : `attachment; filename="${filename}"`;
 
-    return new Response(buffer, {
-      headers: {
-        "Content-Type": contentType,
-        "Content-Disposition": disposition,
-        "Content-Length": buffer.byteLength.toString(),
-      },
-    });
+    const headers = {
+      "Content-Type": contentType,
+      "Content-Disposition": disposition,
+      "Cache-Control":
+        "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+      "CDN-Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+    };
+    if (contentLength) {
+      headers["Content-Length"] = contentLength;
+    }
+
+    return new Response(response.body, { headers });
   } catch (error) {
     console.error("File proxy error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });

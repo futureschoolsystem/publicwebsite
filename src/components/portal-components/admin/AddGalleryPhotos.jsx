@@ -29,7 +29,7 @@ export default function AddGalleryPhotos() {
 
   useEffect(() => {
     const fetchData = async () => {
-    const data=await axios.get("/api/admin/gallery-photos")
+    const data=await axios.get("/api/admin/gallery-photos?fresh=1")
     setGalleryData(data.data);
     }
     fetchData()
@@ -43,7 +43,7 @@ export default function AddGalleryPhotos() {
   const handleDelete=async(id)=>{
     try {
       await axios.delete(`/api/admin/gallery-photos/${id}`);
-      const data=await axios.get("/api/admin/gallery-photos")
+      const data=await axios.get("/api/admin/gallery-photos?fresh=1")
       setGalleryData(data.data);
     } catch (error) {
       console.error("Error deleting gallery photo:", error);

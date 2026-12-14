@@ -55,11 +55,22 @@ export async function POST(request) {
   }
 }
 
-export async function GET() {
+export async function GET(request) {
   await connect();
   try {
-    const galleryPhotos = await GalleryPhoto.find().sort({ createdAt: -1 });
-    return NextResponse.json(galleryPhotos, { status: 200 });
+    const { searchParams } = new URL(request.url);
+    const bypassCache = searchParams.get("fresh") === "1";
+    const galleryPhotos = await GalleryPhoto.find()
+      .sort({ createdAt: -1 })
+      .lean();
+    return NextResponse.json(galleryPhotos, {
+      status: 200,
+      headers: {
+        "Cache-Control": bypassCache
+          ? "no-store"
+          : "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+      },
+    });
   } catch (error) {
     console.error("Error fetching gallery photos:", error);
     return NextResponse.json(

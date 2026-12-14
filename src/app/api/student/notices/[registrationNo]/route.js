@@ -1,7 +1,5 @@
-import Student from "@/models/studentSchema";
-import NoticeDownloadDairy from "@/models/noticeDownloadsDairySchema";
 import StudentNotification from "@/models/studentNotificationSchema";
-import { connect } from "@/lib/mongodb";
+import { getStudentContext, getStudentNoticeResources } from "@/lib/studentData";
 import { NextResponse } from "next/server";
 
 export async function GET(request, context) {
@@ -9,9 +7,7 @@ export async function GET(request, context) {
   const { searchParams } = new URL(request.url);
   const excludePersonal = searchParams.get("excludePersonal") === "true";
 
-  await connect();
-
-  const student = await Student.findOne({ registrationNo });
+  const student = await getStudentContext(registrationNo);
   if (!student) {
     return NextResponse.json({
       success: false,
@@ -19,25 +15,18 @@ export async function GET(request, context) {
     });
   }
 
-  const classNotices = await NoticeDownloadDairy.find({
-    className: { $in: [student.className, "All"] },
-    campusName: { $in: [student.campusName, "All"] },
-    section: { $in: [student.section, "All"] },
-    type: "Notices",
-  })
-    .sort({ createdAt: -1 })
-    .lean();
-
   if (excludePersonal) {
+    const classNotices = await getStudentNoticeResources(student, "Notices");
     return NextResponse.json({ success: true, notices: classNotices });
   }
 
-  const personalNotifications = await StudentNotification.find({
-    registrationNo: student.registrationNo,
-  })
-    .sort({ createdAt: -1 })
-    .limit(30)
-    .lean();
+  const [classNotices, personalNotifications] = await Promise.all([
+    getStudentNoticeResources(student, "Notices"),
+    StudentNotification.find({ registrationNo: student.registrationNo })
+      .sort({ createdAt: -1 })
+      .limit(30)
+      .lean(),
+  ]);
 
   const mappedPersonal = personalNotifications.map((n) => ({
     _id: n._id,

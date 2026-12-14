@@ -58,5 +58,14 @@ const noticeDownloadsDairySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+noticeDownloadsDairySchema.index({ type: 1, createdAt: -1 });
+noticeDownloadsDairySchema.index({
+  type: 1,
+  className: 1,
+  campusName: 1,
+  section: 1,
+  createdAt: -1,
+});
+
 export default mongoose.models.NoticeDownloadDairy ||
   mongoose.model("NoticeDownloadDairy", noticeDownloadsDairySchema);
